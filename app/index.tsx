@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Text, View, ScrollView, Button, StyleSheet, Alert, TouchableOpacity } from "react-native";
+import { Text, View, ScrollView, Button, StyleSheet, Alert, TouchableOpacity, Linking } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../contexts/AuthContext";
 import { getJobs, Job } from "../lib/supabase";
@@ -26,13 +26,30 @@ export default function Index() {
     setJobsLoading(false);
   };
 
-  const handleContactPress = (email: string | null, phone: string | null) => {
+  const handleContactPress = async (email: string | null, phone: string | null, jobTitle: string) => {
     if (email) {
-      Alert.alert(
-        'Contact Employer',
-        `Email: ${email}${phone ? `\nPhone: ${phone}` : ''}`,
-        [{ text: 'OK' }]
-      );
+      const subject = encodeURIComponent(`Interested in ${jobTitle}`);
+      const body = encodeURIComponent(`Hi,\n\nI'm interested in the ${jobTitle} position. I would love to learn more about this opportunity.\n\nThank you!`);
+      const mailtoUrl = `mailto:${email}?subject=${subject}&body=${body}`;
+
+      try {
+        const canOpen = await Linking.canOpenURL(mailtoUrl);
+        if (canOpen) {
+          await Linking.openURL(mailtoUrl);
+        } else {
+          Alert.alert(
+            'Contact Employer',
+            `Email: ${email}${phone ? `\nPhone: ${phone}` : ''}`,
+            [{ text: 'OK' }]
+          );
+        }
+      } catch (error) {
+        Alert.alert(
+          'Contact Employer',
+          `Email: ${email}${phone ? `\nPhone: ${phone}` : ''}`,
+          [{ text: 'OK' }]
+        );
+      }
     }
   };
 
@@ -96,7 +113,7 @@ export default function Index() {
               <View style={styles.jobActions}>
                 <TouchableOpacity
                   style={styles.contactButton}
-                  onPress={() => handleContactPress(job.contact_email, job.contact_phone)}
+                  onPress={() => handleContactPress(job.contact_email, job.contact_phone, job.title)}
                 >
                   <Text style={styles.contactButtonText}>Contact</Text>
                 </TouchableOpacity>
